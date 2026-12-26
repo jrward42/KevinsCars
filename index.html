@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kevin's Cars — Classic Car Collection Tracker</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header / Navigation -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <button type="button" class="brand-btn" id="brandHomeBtn" aria-label="Go to My Garage overview">
+            <span class="brand-emblem" aria-hidden="true">
+              <svg viewBox="0 0 40 40" width="34" height="34" fill="none">
+                <path d="M20 3L22.6 15.4L34 11L24.6 20L34 29L22.6 24.6L20 37L17.4 24.6L6 29L15.4 20L6 11L17.4 15.4L20 3Z" fill="currentColor" opacity="0.22"/>
+                <path d="M20 4V36M4 20H36M9 9L31 31M31 9L9 31" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                <circle cx="20" cy="20" r="4.5" fill="currentColor"/>
+                <circle cx="20" cy="20" r="2" fill="#de6870"/>
+              </svg>
+            </span>
+            <span class="brand-text">
+              <span class="brand-title">Kevin's Cars</span>
+              <span class="brand-subtitle">Classic Car Ledger &amp; Binder</span>
+            </span>
+          </button>
+        </div>
+
+        <nav class="primary-nav" aria-label="Main navigation">
+          <button type="button" class="nav-tab is-active" data-view="garage" aria-current="page">
+            My Garage
+          </button>
+          <button type="button" class="nav-tab" data-view="insurance">
+            Insurance
+            <span class="nav-badge" id="navInsuranceBadge" hidden>0</span>
+          </button>
+          <button type="button" class="nav-tab" data-view="maintenance">
+            Parts &amp; Maintenance
+          </button>
+          <button type="button" class="nav-tab" data-view="shows">
+            Car Shows
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="customizeBtn" title="Add custom sections or fields across all cars">
+            Customize
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="settingsBtn" title="Color scheme &amp; app settings">
+            Settings
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="exportExcelBtn" title="Export all cars, maintenance, and shows to an Excel (.xlsx) workbook">
+            Export Excel
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="exportBtn" title="Download a JSON backup file of your garage">
+            Backup
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="importBtn" title="Restore from a backup JSON file">
+            Import
+          </button>
+          <input type="file" id="importFileInput" accept="application/json,.json" hidden>
+          <button type="button" class="btn btn-ghost btn-sm" id="printBtn" title="Print collection summary">
+            Print
+          </button>
+          <button type="button" class="btn btn-icon" id="themeToggleBtn" aria-label="Toggle dark mode" title="Toggle light or dark theme">
+            <span id="themeIcon" aria-hidden="true">☀</span>
+          </button>
+          <button type="button" class="btn btn-primary" id="addCarTopBtn">
+            + Add Car
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content" id="mainContent">
+      <!-- Sample Data Notice Banner (hidden once dismissed or cleared) -->
+      <div class="sample-banner" id="sampleBanner" hidden>
+        <div class="sample-banner-text">
+          <strong>Sample collection loaded</strong> — Three classic cars are included so you can explore the tracker. Edit them or clear them to enter your own cars.
+        </div>
+        <div class="sample-banner-actions">
+          <button type="button" class="btn btn-sm btn-outline" id="clearSampleBtn">Start With Empty Garage</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="dismissSampleBtn">Dismiss</button>
+        </div>
+      </div>
+
+      <!-- VIEW 1: MY GARAGE OVERVIEW -->
+      <section class="view-section" id="view-garage" aria-labelledby="garageHeading">
+        <div class="section-header">
+          <div>
+            <h1 id="garageHeading" class="page-title">My Garage</h1>
+            <p class="page-subtitle">Your classic car collection, insurance status, maintenance history, and show records in one place.</p>
+          </div>
+          <div class="header-controls">
+            <div class="search-box">
+              <label for="garageSearch" class="sr-only">Search cars</label>
+              <input type="search" id="garageSearch" placeholder="Search make, model, plate, VIN..." autocomplete="off">
+            </div>
+            <button type="button" class="btn btn-primary" id="addCarHeroBtn">+ Add Classic Car</button>
+          </div>
+        </div>
+
+        <!-- Fleet KPI Summary -->
+        <div class="stats-grid" id="garageStats" aria-label="Collection summary"></div>
+
+        <!-- Cars Grid -->
+        <div class="cars-grid" id="carsGrid"></div>
+
+        <!-- Empty State -->
+        <div class="empty-state" id="garageEmpty" hidden>
+          <div class="empty-icon" aria-hidden="true">🚗</div>
+          <h2>Your garage is ready</h2>
+          <p>Add your first classic car to start tracking VINs, plates, insurance policies, parts &amp; maintenance, and car show attendance.</p>
+          <div class="empty-actions">
+            <button type="button" class="btn btn-primary" id="emptyAddCarBtn">+ Add First Classic Car</button>
+            <button type="button" class="btn btn-outline" id="loadSampleBtn">Load Sample Collection</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: SINGLE CAR BINDER DETAIL -->
+      <section class="view-section" id="view-car-detail" hidden aria-labelledby="carDetailTitle">
+        <div class="breadcrumb-bar">
+          <button type="button" class="btn btn-ghost btn-sm" id="backToGarageBtn">← Back to My Garage</button>
+          <div class="detail-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="editCarDetailBtn">Edit Car &amp; Insurance</button>
+            <button type="button" class="btn btn-danger-ghost btn-sm" id="deleteCarDetailBtn">Delete Car</button>
+          </div>
+        </div>
+
+        <div id="carDetailHero" class="car-hero"></div>
+
+        <!-- Sub-navigation inside Car Binder -->
+        <div class="sub-tabs" role="tablist" aria-label="Vehicle binder sections">
+          <button type="button" role="tab" class="sub-tab is-active" id="tab-overview" aria-selected="true" aria-controls="panel-overview" data-subtab="overview">
+            Overview &amp; Insurance
+          </button>
+          <button type="button" role="tab" class="sub-tab" id="tab-photos" aria-selected="false" aria-controls="panel-photos" data-subtab="photos">
+            Photos <span class="tab-count" id="detailPhotoCount">0</span>
+          </button>
+          <button type="button" role="tab" class="sub-tab" id="tab-maintenance" aria-selected="false" aria-controls="panel-maintenance" data-subtab="maintenance">
+            Parts &amp; Maintenance <span class="tab-count" id="detailMaintCount">0</span>
+          </button>
+          <button type="button" role="tab" class="sub-tab" id="tab-shows" aria-selected="false" aria-controls="panel-shows" data-subtab="shows">
+            Car Show Attendance <span class="tab-count" id="detailShowCount">0</span>
+          </button>
+        </div>
+
+        <!-- Binder Panel 1: Overview & Insurance -->
+        <div class="sub-panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+          <div class="panel-toolbar">
+            <div class="panel-summary">Vehicle specs, insurance policy, and custom sections shared across all cars.</div>
+            <div class="panel-controls no-print">
+              <button type="button" class="btn btn-outline btn-sm" id="detailCustomizeBtn">+ Add Section / Field</button>
+            </div>
+          </div>
+          <div class="detail-two-col" id="carOverviewContent"></div>
+        </div>
+
+        <!-- Binder Panel 2: Photos -->
+        <div class="sub-panel" id="panel-photos" role="tabpanel" aria-labelledby="tab-photos" hidden>
+          <div class="panel-toolbar">
+            <div class="panel-summary" id="carPhotoSummary"></div>
+            <div class="panel-controls no-print">
+              <button type="button" class="btn btn-primary btn-sm" id="addCarPhotoBtn">+ Add Photos</button>
+            </div>
+          </div>
+          <div id="carPhotoGallery"></div>
+        </div>
+
+        <!-- Binder Panel 2: Parts & Maintenance -->
+        <div class="sub-panel" id="panel-maintenance" role="tabpanel" aria-labelledby="tab-maintenance" hidden>
+          <div class="panel-toolbar">
+            <div class="panel-summary" id="carMaintSummary"></div>
+            <div class="panel-controls">
+              <label for="carMaintFilter" class="sr-only">Filter maintenance status</label>
+              <select id="carMaintFilter" class="select-sm">
+                <option value="all">All Records</option>
+                <option value="completed">Completed</option>
+                <option value="needed">Needed / Planned</option>
+                <option value="ordered">Parts Ordered</option>
+              </select>
+              <button type="button" class="btn btn-primary btn-sm" id="addCarMaintBtn">+ Log Parts / Maintenance</button>
+            </div>
+          </div>
+          <div id="carMaintList"></div>
+        </div>
+
+        <!-- Binder Panel 3: Car Show Attendance -->
+        <div class="sub-panel" id="panel-shows" role="tabpanel" aria-labelledby="tab-shows" hidden>
+          <div class="panel-toolbar">
+            <div class="panel-summary" id="carShowSummary"></div>
+            <div class="panel-controls">
+              <button type="button" class="btn btn-primary btn-sm" id="addCarShowBtn">+ Log Car Show</button>
+            </div>
+          </div>
+          <div id="carShowList"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: FLEET INSURANCE & RENEWALS -->
+      <section class="view-section" id="view-insurance" hidden aria-labelledby="insuranceHeading">
+        <div class="section-header">
+          <div>
+            <h1 id="insuranceHeading" class="page-title">Insurance &amp; Renewals</h1>
+            <p class="page-subtitle">All active policy numbers, effective dates, renewal deadlines, and archived policy history.</p>
+          </div>
+          <div class="header-controls">
+            <button type="button" class="btn btn-primary" id="addGlobalPolicyBtn">+ New Policy</button>
+            <button type="button" class="btn btn-outline" id="printInsuranceBtn">Print Insurance Sheet</button>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="insuranceStats"></div>
+
+        <div class="table-card">
+          <div class="table-wrap">
+            <table class="data-table" id="insuranceTable">
+              <thead>
+                <tr>
+                  <th>Vehicle</th>
+                  <th>Plate &amp; VIN</th>
+                  <th>Provider &amp; Policy #</th>
+                  <th>Policy Dates</th>
+                  <th class="num">Agreed Value</th>
+                  <th>Status</th>
+                  <th class="no-print">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="insuranceTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="history-section" id="insuranceHistorySection" hidden>
+          <div class="history-section-head">
+            <h2 class="history-section-title">Past / Archived Policies <span class="tab-count" id="archivedPolicyCount">0</span></h2>
+            <span class="field-hint">Previous policies are automatically saved here whenever a new policy is created.</span>
+          </div>
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Vehicle</th>
+                    <th>Provider &amp; Policy #</th>
+                    <th>Coverage Period</th>
+                    <th class="num">Agreed Value</th>
+                    <th>Notes</th>
+                    <th class="no-print">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="insuranceHistoryTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: ALL PARTS & MAINTENANCE -->
+      <section class="view-section" id="view-maintenance" hidden aria-labelledby="maintenanceHeading">
+        <div class="section-header">
+          <div>
+            <h1 id="maintenanceHeading" class="page-title">Parts &amp; Maintenance Log</h1>
+            <p class="page-subtitle">Track parts purchased, repairs, routine service, and upcoming work across the entire garage.</p>
+          </div>
+          <div class="header-controls">
+            <label for="allMaintCarFilter" class="sr-only">Filter by vehicle</label>
+            <select id="allMaintCarFilter" class="select-sm"></select>
+            <label for="allMaintStatusFilter" class="sr-only">Filter by status</label>
+            <select id="allMaintStatusFilter" class="select-sm">
+              <option value="all">All Statuses</option>
+              <option value="completed">Completed</option>
+              <option value="needed">Needed / Planned</option>
+              <option value="ordered">Parts Ordered</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="addGlobalMaintBtn">+ Log Parts / Maintenance</button>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="allMaintStats"></div>
+
+        <div class="table-card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Vehicle</th>
+                  <th>Work Performed / Parts</th>
+                  <th>Vendor / Shop</th>
+                  <th>Status</th>
+                  <th class="num">Cost</th>
+                  <th class="no-print">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="allMaintTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: ALL CAR SHOWS -->
+      <section class="view-section" id="view-shows" hidden aria-labelledby="showsHeading">
+        <div class="section-header">
+          <div>
+            <h1 id="showsHeading" class="page-title">Car Show Attendance</h1>
+            <p class="page-subtitle">A log of every show, cruise-in, concours, and trophy earned by the collection.</p>
+          </div>
+          <div class="header-controls">
+            <label for="allShowsCarFilter" class="sr-only">Filter by vehicle</label>
+            <select id="allShowsCarFilter" class="select-sm"></select>
+            <button type="button" class="btn btn-primary" id="addGlobalShowBtn">+ Log Car Show</button>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="allShowsStats"></div>
+
+        <div class="table-card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Show / Event</th>
+                  <th>Vehicle</th>
+                  <th>Location</th>
+                  <th>Award / Recognition</th>
+                  <th class="num">Entry Fee</th>
+                  <th class="no-print">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="allShowsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL 1: ADD / EDIT CAR -->
+  <dialog id="carModal" class="modal-dialog" closedby="any" aria-labelledby="carModalTitle">
+    <form id="carForm" class="modal-form" method="dialog">
+      <div class="modal-header">
+        <h2 id="carModalTitle">Add Classic Car</h2>
+        <button type="button" class="btn btn-icon modal-close" data-close-modal="carModal" aria-label="Close dialog">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <input type="hidden" id="carId">
+
+        <fieldset class="form-fieldset">
+          <legend>Vehicle Identification</legend>
+          <div class="form-grid form-grid-3">
+            <div class="form-field">
+              <label for="carYear">Year <span class="req">*</span></label>
+              <input type="number" id="carYear" min="1900" max="2030" placeholder="1967" required>
+            </div>
+            <div class="form-field">
+              <label for="carMake">Make <span class="req">*</span></label>
+              <input type="text" id="carMake" placeholder="Ford" required>
+            </div>
+            <div class="form-field">
+              <label for="carModel">Model <span class="req">*</span></label>
+              <input type="text" id="carModel" placeholder="Mustang Fastback" required>
+            </div>
+          </div>
+
+          <div class="form-grid form-grid-3">
+            <div class="form-field">
+              <label for="carVin">VIN <span class="req">*</span></label>
+              <input type="text" id="carVin" class="mono-input" placeholder="7R02C184920" required>
+            </div>
+            <div class="form-field">
+              <label for="carPlate">License Plate <span class="req">*</span></label>
+              <input type="text" id="carPlate" class="mono-input" placeholder="67 STANG" required>
+            </div>
+            <div class="form-field">
+              <label for="carPlateState">Plate State / Reg. Expiry</label>
+              <input type="text" id="carPlateState" placeholder="CA — Exp 08/2027">
+            </div>
+          </div>
+
+          <div class="form-grid form-grid-3">
+            <div class="form-field">
+              <label for="carColor">Exterior Color</label>
+              <input type="text" id="carColor" placeholder="Highland Green">
+            </div>
+            <div class="form-field">
+              <label for="carSwatch">Badge Accent Color</label>
+              <input type="color" id="carSwatch" value="#de6870" class="color-input">
+            </div>
+            <div class="form-field">
+              <label for="carMileage">Current Mileage</label>
+              <input type="number" id="carMileage" min="0" placeholder="64200">
+            </div>
+          </div>
+
+          <div class="form-grid form-grid-2">
+            <div class="form-field">
+              <label for="carEngine">Engine / Transmission</label>
+              <input type="text" id="carEngine" placeholder="289 V8 / 4-Speed Manual">
+            </div>
+            <div class="form-field">
+              <label for="carPhotoInput">Cover Photo (optional)</label>
+              <div class="photo-upload-row">
+                <input type="file" id="carPhotoInput" accept="image/*">
+                <button type="button" class="btn btn-ghost btn-xs" id="removePhotoBtn" hidden>Remove</button>
+              </div>
+              <img id="carPhotoPreview" class="photo-preview" alt="Car preview" hidden>
+            </div>
+          </div>
+          <div id="carModalVehicleCustomFields" class="custom-fields-slot"></div>
+        </fieldset>
+
+        <fieldset class="form-fieldset">
+          <legend>Insurance Policy</legend>
+          <div class="form-grid form-grid-2">
+            <div class="form-field">
+              <label for="insProvider">Insurance Provider</label>
+              <input type="text" id="insProvider" placeholder="Hagerty Classic Car Insurance">
+            </div>
+            <div class="form-field">
+              <label for="insPolicyNumber">Policy Number</label>
+              <input type="text" id="insPolicyNumber" class="mono-input" placeholder="HAG-904821-01">
+            </div>
+          </div>
+
+          <div class="form-grid form-grid-3">
+            <div class="form-field">
+              <label for="insStartDate">Policy Start Date</label>
+              <input type="date" id="insStartDate">
+            </div>
+            <div class="form-field">
+              <label for="insEndDate">Policy Expiration / Renewal Date</label>
+              <input type="date" id="insEndDate">
+            </div>
+            <div class="form-field">
+              <label for="insAgreedValue">Agreed Value ($)</label>
+              <input type="number" id="insAgreedValue" min="0" step="100" placeholder="55000">
+            </div>
+          </div>
+          <div id="carModalInsuranceCustomFields" class="custom-fields-slot"></div>
+        </fieldset>
+
+        <div id="carModalCustomSections"></div>
+
+        <fieldset class="form-fieldset">
+          <legend>Notes &amp; History</legend>
+          <div class="form-field">
+            <label for="carNotes">General Notes (paint code, restoration history, storage spot, etc.)</label>
+            <textarea id="carNotes" rows="3" placeholder="Numbers-matching engine, stored in Bay 2 on battery tender..."></textarea>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="carModal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="saveCarBtn">Save Classic Car</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL 2: ADD / EDIT PARTS & MAINTENANCE -->
+  <dialog id="maintModal" class="modal-dialog" closedby="any" aria-labelledby="maintModalTitle">
+    <form id="maintForm" class="modal-form" method="dialog">
+      <div class="modal-header">
+        <h2 id="maintModalTitle">Log Parts &amp; Maintenance</h2>
+        <button type="button" class="btn btn-icon modal-close" data-close-modal="maintModal" aria-label="Close dialog">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <input type="hidden" id="maintId">
+
+        <div class="form-grid form-grid-2">
+          <div class="form-field">
+            <label for="maintCarId">Vehicle <span class="req">*</span></label>
+            <select id="maintCarId" required></select>
+          </div>
+          <div class="form-field">
+            <label for="maintDate">Date <span class="req">*</span></label>
+            <input type="date" id="maintDate" required>
+          </div>
+        </div>
+
+        <div class="form-grid form-grid-3">
+          <div class="form-field">
+            <label for="maintCategory">Category</label>
+            <select id="maintCategory">
+              <option value="Maintenance">Routine Maintenance</option>
+              <option value="Parts">Parts Purchase</option>
+              <option value="Engine &amp; Drivetrain">Engine &amp; Drivetrain</option>
+              <option value="Brakes &amp; Suspension">Brakes &amp; Suspension</option>
+              <option value="Electrical">Electrical</option>
+              <option value="Body &amp; Interior">Body &amp; Interior</option>
+              <option value="Tires &amp; Wheels">Tires &amp; Wheels</option>
+              <option value="Fluids &amp; Oil">Fluids &amp; Oil</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="maintStatus">Status</label>
+            <select id="maintStatus">
+              <option value="completed">Completed</option>
+              <option value="needed">Needed / Planned</option>
+              <option value="ordered">Parts Ordered</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="maintCost">Cost ($)</label>
+            <input type="number" id="maintCost" min="0" step="0.01" placeholder="145.00">
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="maintTitle">Work Performed / Part Name <span class="req">*</span></label>
+          <input type="text" id="maintTitle" placeholder="Rebuilt Holley 4-barrel carburetor" required>
+        </div>
+
+        <div class="form-grid form-grid-3">
+          <div class="form-field">
+            <label for="maintPartNumber">Part Number (optional)</label>
+            <input type="text" id="maintPartNumber" class="mono-input" placeholder="HOL-37-119">
+          </div>
+          <div class="form-field">
+            <label for="maintVendor">Vendor / Shop</label>
+            <input type="text" id="maintVendor" placeholder="Summit Racing / Joe's Garage">
+          </div>
+          <div class="form-field">
+            <label for="maintMileage">Mileage at Service</label>
+            <input type="number" id="maintMileage" min="0" placeholder="64200">
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="maintNotes">Notes / Receipt Reference</label>
+          <textarea id="maintNotes" rows="3" placeholder="Used zinc-additive 10W-30 oil, receipt in binder..."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="maintModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Record</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL 3: ADD / EDIT CAR SHOW ATTENDANCE -->
+  <dialog id="showModal" class="modal-dialog" closedby="any" aria-labelledby="showModalTitle">
+    <form id="showForm" class="modal-form" method="dialog">
+      <div class="modal-header">
+        <h2 id="showModalTitle">Log Car Show Attendance</h2>
+        <button type="button" class="btn btn-icon modal-close" data-close-modal="showModal" aria-label="Close dialog">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <input type="hidden" id="showId">
+
+        <div class="form-grid form-grid-2">
+          <div class="form-field">
+            <label for="showCarId">Vehicle Entered <span class="req">*</span></label>
+            <select id="showCarId" required></select>
+          </div>
+          <div class="form-field">
+            <label for="showDate">Show Date <span class="req">*</span></label>
+            <input type="date" id="showDate" required>
+          </div>
+        </div>
+
+        <div class="form-grid form-grid-2">
+          <div class="form-field">
+            <label for="showName">Show / Event Name <span class="req">*</span></label>
+            <input type="text" id="showName" placeholder="Goodguys Autumn Get-Together" required>
+          </div>
+          <div class="form-field">
+            <label for="showLocation">Location (City / Venue)</label>
+            <input type="text" id="showLocation" placeholder="Pleasanton Fairgrounds, CA">
+          </div>
+        </div>
+
+        <div class="form-grid form-grid-2">
+          <div class="form-field">
+            <label for="showAward">Award / Recognition</label>
+            <input type="text" id="showAward" placeholder="Best in Class — 1960s Muscle (leave blank if none)">
+          </div>
+          <div class="form-field">
+            <label for="showFee">Registration / Entry Fee ($)</label>
+            <input type="number" id="showFee" min="0" step="0.01" placeholder="45.00">
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="showNotes">Notes &amp; Memories</label>
+          <textarea id="showNotes" rows="3" placeholder="Great weather, parked next to a '68 Shelby, met a fellow club member..."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="showModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Show Entry</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL 4: CONFIRMATION DIALOG -->
+  <dialog id="confirmModal" class="modal-dialog modal-dialog-sm" closedby="any" aria-labelledby="confirmTitle">
+    <div class="modal-form">
+      <div class="modal-header">
+        <h2 id="confirmTitle">Confirm Action</h2>
+        <button type="button" class="btn btn-icon modal-close" data-close-modal="confirmModal" aria-label="Close dialog">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" class="confirm-text"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="confirmModal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmProceedBtn">Delete</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL 5: ADD PHOTO TO CAR -->
+  <dialog id="photoModal" class="modal-dialog modal-dialog-md" closedby="any" aria-labelledby="photoModalTitle">
+    <form id="photoForm" class="modal-form" method="dialog">
+      <div class="modal-header">
+        <h2 id="photoModalTitle">Add Photos to Gallery</h2>
+        <button type="button" class="btn btn-icon modal-close" data-close-modal="photoModal" aria-label="Close dialog">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-field">
+          <label for="galleryPhotoFiles">Select Photo(s) <span class="req">*</span></label>
+          <input type="file" id="galleryPhotoFiles" accept="image/*" multiple required>
+          <span class="field-hint">Photos are automatically resized for fast browser storage. You can select one or multiple photos at once.</span>
+        </div>
+        <div id="galleryUploadPreview" class="upload-preview-grid" hidden></div>
+        <div class="form-grid form-grid-2">
+          <div class="form-field">
+            <label for="photoCategory">Category</label>
+            <select id="photoCategory">
+              <option value="Exterior">Exterior</option>
+              <option value="Interior">Interior</option>
+              <option value="Engine Bay">Engine Bay</option>
+              <option value="Car Show">Car Show</option>
+              <option value="Restoration">Restoration</option>
+              <option value="Documents &amp; Tags">Documents &amp; Tags</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="photoDate">Date Taken</label>
+            <input type="date" id="photoDate">
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="photoCaption">Caption / Notes (optional)</label>
+          <input type="text" id="photoCaption" placeholder="e.g., Freshly detailed before Goodguys show">
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="photoSetCover">
+          <span>Set first uploaded photo as this car's main cover photo</span>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="photoModal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="savePhotoBtn">Save Photo(s)</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL 6: PHOTO LIGHTBOX -->
+  <dialog id="lightboxModal" class="modal-dialog modal-dialog-lg lightbox-dialog" closedby="any" aria-labelledby="lightboxCaption">
+    <div class="modal-form">
+      <div class="modal-header">
+        <div>
+          <h2 id="lightboxCaption">Photo</h2>
+          <span id="lightboxMeta" class="field-hint"></span>
+        </div>
+        <button type="button" class="btn btn-icon modal-close" data-close-modal="lightboxModal" aria-label="Close photo viewer">✕</button>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightboxImage" src="" alt="">
+      </div>
+      <div class="modal-footer lightbox-footer">
+        <div class="lightbox-nav">
+          <button type="button" class="btn btn-outline btn-sm" id="lightboxPrevBtn">← Previous</button>
+          <button type="button" class="btn btn-outline btn-sm" id="lightboxNextBtn">Next →</button>
+        </div>
+        <div class="lightbox-actions">
+          <button type="button" class="btn btn-outline btn-sm" id="lightboxSetCoverBtn">Set as Cover Photo</button>
+          <button type="button" class="btn btn-danger-ghost btn-sm" id="lightboxDeleteBtn">Delete Photo</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL 7: CUSTOMIZE SECTIONS & FIELDS (GLOBAL ACROSS ALL CARS) -->
+  <dialog id="customizeModal" class="modal-dialog" closedby="any" aria-labelledby="customizeModalTitle">
+    <div class="modal-form">
+      <div class="modal-header">
+        <div>
+          <h2 id="customizeModalTitle">Customize Sections &amp; Fields</h2>
+          <span class="field-hint">Any section or field you add here automatically appears on every car in your garage.</span>
+        </div>
+        <button type="button" class="btn btn-icon modal-close" data-close-modal="customizeModal" aria-label="Close dialog">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Quick Add Forms -->
+        <div class="customizer-add-grid">
+          <form id="addSectionForm" class="customizer-box">
+            <h3>+ Add New Section</h3>
+            <p class="field-hint">Create a new card section (e.g., Storage, Paint &amp; Trim, Purchase History).</p>
+            <div class="form-field">
+              <label for="newSectionTitle">Section Name <span class="req">*</span></label>
+              <input type="text" id="newSectionTitle" placeholder="e.g., Purchase &amp; Provenance" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Add Section to All Cars</button>
+          </form>
+
+          <form id="addFieldForm" class="customizer-box">
+            <h3>+ Add New Field</h3>
+            <p class="field-hint">Add a field to Vehicle Details, Insurance Policy, or any custom section.</p>
+            <div class="form-field">
+              <label for="newFieldSection">Target Section <span class="req">*</span></label>
+              <select id="newFieldSection" required></select>
+            </div>
+            <div class="form-grid form-grid-2">
+              <div class="form-field">
+                <label for="newFieldLabel">Field Name <span class="req">*</span></label>
+                <input type="text" id="newFieldLabel" placeholder="e.g., Title Number" required>
+              </div>
+              <div class="form-field">
+                <label for="newFieldType">Field Type</label>
+                <select id="newFieldType">
+                  <option value="text">Short Text</option>
+                  <option value="textarea">Long Text / Notes</option>
+                  <option value="number">Number</option>
+                  <option value="currency">Currency ($)</option>
+                  <option value="date">Date</option>
+                  <option value="checkbox">Yes / No Checkbox</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Add Field to All Cars</button>
+          </form>
+        </div>
+
+        <!-- Existing Schema Overview -->
+        <div class="customizer-list-section">
+          <h3>Current Sections &amp; Custom Fields</h3>
+          <div id="customizerSchemaList" class="schema-list"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal="customizeModal">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL 8: SETTINGS & COLOR SCHEME PICKER -->
+  <dialog id="settingsModal" class="modal-dialog modal-dialog-md" closedby="any" aria-labelledby="settingsModalTitle">
+    <div class="modal-form">
+      <div class="modal-header">
+        <div>
+          <h2 id="settingsModalTitle">Settings &amp; Color Scheme</h2>
+          <span class="field-hint">Personalize Kevin's Cars with classic two-tone presets or your own custom colors.</span>
+        </div>
+        <button type="button" class="btn btn-icon modal-close" data-close-modal="settingsModal" aria-label="Close dialog">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="settings-section">
+          <div class="settings-section-head">
+            <h3>Classic Two-Tone Presets</h3>
+            <button type="button" class="btn btn-ghost btn-xs" id="resetSchemeBtn">Reset to '55 Coral</button>
+          </div>
+          <div id="schemePresetsGrid" class="scheme-presets-grid" role="radiogroup" aria-label="Color scheme presets"></div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Custom Two-Tone Colors</h3>
+          <p class="field-hint">Pick any banner/accent color and dark trim color — text contrast adjusts automatically.</p>
+          <div class="custom-color-grid">
+            <label class="custom-color-card" for="customBannerColor">
+              <input type="color" id="customBannerColor" value="#de6870" class="color-swatch-input">
+              <span class="custom-color-meta">
+                <strong>Banner &amp; Accent Color</strong>
+                <span class="mono field-hint" id="customBannerHex">#de6870</span>
+              </span>
+            </label>
+            <label class="custom-color-card" for="customDarkColor">
+              <input type="color" id="customDarkColor" value="#282c2e" class="color-swatch-input">
+              <span class="custom-color-meta">
+                <strong>Dark Trim &amp; Surface Color</strong>
+                <span class="mono field-hint" id="customDarkHex">#282c2e</span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-head">
+            <h3>Text &amp; Accessibility</h3>
+            <button type="button" class="btn btn-ghost btn-xs" id="resetTextBtn">Reset Text</button>
+          </div>
+          <div class="form-field">
+            <label for="fontChoiceSelect">Font Style</label>
+            <select id="fontChoiceSelect">
+              <option value="midcentury">Mid-Century Modern (Default)</option>
+              <option value="editorial">Classic Editorial (Serif)</option>
+              <option value="readable">Clean Readable (Verdana)</option>
+              <option value="accessible">High-Clarity Accessible (Extra Spacing)</option>
+              <option value="technical">Shop Manual (Monospace)</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Text Size (Includes Accessibility Sizes)</label>
+            <div id="fontSizeGroup" class="size-toggle-group" role="radiogroup" aria-label="Text size">
+              <button type="button" class="btn btn-outline btn-sm size-choice-btn" data-font-size="small" role="radio" aria-checked="false">Small</button>
+              <button type="button" class="btn btn-outline btn-sm size-choice-btn is-active" data-font-size="default" role="radio" aria-checked="true">Default</button>
+              <button type="button" class="btn btn-outline btn-sm size-choice-btn" data-font-size="large" role="radio" aria-checked="false">Large</button>
+              <button type="button" class="btn btn-outline btn-sm size-choice-btn" data-font-size="xlarge" role="radio" aria-checked="false">XL (A11y)</button>
+              <button type="button" class="btn btn-outline btn-sm size-choice-btn" data-font-size="xxlarge" role="radio" aria-checked="false">XXL (A11y+)</button>
+            </div>
+          </div>
+          <div class="text-preview-box" aria-live="polite">
+            <div class="text-preview-title">1967 Ford Mustang Fastback</div>
+            <div class="text-preview-body">VIN 7R02C184920 · Hagerty Policy HAG-904821-01 · Renews in 30 days</div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Appearance Mode</h3>
+          <div class="mode-toggle-group" role="group" aria-label="Light or dark appearance">
+            <button type="button" class="btn btn-outline btn-sm mode-choice-btn" data-set-theme="light">☀ Light Showroom</button>
+            <button type="button" class="btn btn-outline btn-sm mode-choice-btn" data-set-theme="dark">☾ Dark Garage</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal="settingsModal">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL 9: PRINT FORMAT PICKER -->
+  <dialog id="printModal" class="modal-dialog modal-dialog-sm" closedby="any" aria-labelledby="printModalTitle">
+    <form id="printForm" class="modal-form" method="dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="printModalTitle">Print Collection</h2>
+          <span class="field-hint">Choose how you would like Kevin's Cars formatted on paper or PDF.</span>
+        </div>
+        <button type="button" class="btn btn-icon modal-close" data-close-modal="printModal" aria-label="Close dialog">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="settings-section">
+          <h3>Print Layout</h3>
+          <div class="print-layout-grid" role="radiogroup" aria-label="Print layout format">
+            <label class="print-option-card">
+              <input type="radio" name="printFormat" value="table" checked>
+              <span class="print-option-body">
+                <strong>Simple Table</strong>
+                <span class="field-hint">Compact ledger rows — best for quick glovebox or insurance reference sheets.</span>
+              </span>
+            </label>
+            <label class="print-option-card">
+              <input type="radio" name="printFormat" value="cards">
+              <span class="print-option-body">
+                <strong>Card Format</strong>
+                <span class="field-hint">Individual vehicle binder cards with photos, full specs, and custom sections.</span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Include Sections</h3>
+          <div class="print-checks">
+            <label class="checkbox-row">
+              <input type="checkbox" id="printIncludeMaint" checked>
+              <span>Include Parts &amp; Maintenance Log</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="printIncludeShows" checked>
+              <span>Include Car Show Attendance</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="printModal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="confirmPrintBtn">Print Now</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL 10: CREATE NEW INSURANCE POLICY (ARCHIVES PREVIOUS) -->
+  <dialog id="policyModal" class="modal-dialog modal-dialog-md" closedby="any" aria-labelledby="policyModalTitle">
+    <form id="policyForm" class="modal-form" method="dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="policyModalTitle">Create New Insurance Policy</h2>
+          <span class="field-hint">Your current policy will be archived in Policy History so no past information is lost.</span>
+        </div>
+        <button type="button" class="btn btn-icon modal-close" data-close-modal="policyModal" aria-label="Close dialog">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-field">
+          <label for="policyCarId">Vehicle <span class="req">*</span></label>
+          <select id="policyCarId" required></select>
+        </div>
+
+        <div id="policyArchivePreview" class="archive-notice" hidden></div>
+
+        <div class="form-grid form-grid-2">
+          <div class="form-field">
+            <label for="newInsProvider">Insurance Provider <span class="req">*</span></label>
+            <input type="text" id="newInsProvider" placeholder="Hagerty Classic Car Insurance" required>
+          </div>
+          <div class="form-field">
+            <label for="newInsPolicyNumber">Policy Number <span class="req">*</span></label>
+            <input type="text" id="newInsPolicyNumber" class="mono-input" placeholder="HAG-904821-02" required>
+          </div>
+        </div>
+
+        <div class="form-grid form-grid-3">
+          <div class="form-field">
+            <label for="newInsStartDate">Effective / Start Date <span class="req">*</span></label>
+            <input type="date" id="newInsStartDate" required>
+          </div>
+          <div class="form-field">
+            <label for="newInsEndDate">Renewal / Expiry Date <span class="req">*</span></label>
+            <input type="date" id="newInsEndDate" required>
+          </div>
+          <div class="form-field">
+            <label for="newInsAgreedValue">Agreed Value ($)</label>
+            <input type="number" id="newInsAgreedValue" min="0" step="100" placeholder="68000">
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="newInsNotes">Policy Notes (optional)</label>
+          <textarea id="newInsNotes" rows="2" placeholder="e.g., Annual renewal, updated agreed value, agent name..."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="policyModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save New Policy</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dedicated Printable Output Container (shown only during print) -->
+  <div id="printSheet" class="print-sheet" aria-hidden="true"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
